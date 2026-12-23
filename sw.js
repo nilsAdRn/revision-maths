@@ -1,5 +1,5 @@
 // Réseau d'abord, cache en secours pour réviser hors connexion.
-const CACHE = 'maths-v8';
+const CACHE = 'maths-v9';
 const FICHIERS = ['./', 'index.html', 'style.css', 'content.js', 'content-premiere.js', 'content-terminale.js', 'generators.js', 'app.js', 'qgen.js', 'epreuves.js', 'blanches.js', 'manifest.webmanifest', 'icon.png', 'fonts/fraunces-600.woff2', 'fonts/inter-400.woff2', 'fonts/inter-600.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('fetch', e => {
