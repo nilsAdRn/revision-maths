@@ -27,7 +27,7 @@ const numeros = (lettre, n) => Array.from({ length: n }, (_, i) => lettre + (i +
 function listeEpreuves() {
   const enCours = copie && !copie.finie
     ? bouton(`<b>Reprendre : ${NOMS_EPREUVES[copie.type]} ${copie.annee}</b>`, 'ep-reprendre', 'principal') : '';
-  afficher(`<h2>Épreuves</h2><p>Les vrais sujets, en 1 h 30. Tu lis l’énoncé sur le site de l’AORES, tu réponds ici, puis tu corriges avec le corrigé officiel.</p>${enCours}` +
+  afficher(`<h2>Épreuves</h2>${boutonsBlanches()}<h3>Annales officielles</h3><p>Les vrais sujets, en 1 h 30. Tu lis l’énoncé sur le site de l’AORES, tu réponds ici, puis tu corriges avec le corrigé officiel.</p>${enCours}` +
     Object.keys(SUJETS).sort().reverse().map(a => `<h3>Session ${a}</h3>` +
       Object.keys(NOMS_EPREUVES).map(t => {
         const s = etat.scores[`ep:${a}:${t}`];
