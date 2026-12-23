@@ -113,15 +113,14 @@ R('Démontrer qu’un ensemble à n ≥ 1 éléments a autant de parties de card
 
 let blanche = null;
 try { blanche = JSON.parse(localStorage.getItem(CLE_BLANCHE)); } catch (_) {}
-if (blanche && !BLANCHES[blanche.id]) blanche = null;
 const sauverBlanche = () => { try { localStorage.setItem(CLE_BLANCHE, JSON.stringify(blanche)); } catch (_) {} };
 const questionsDe = id => BLANCHES[id].exercices.flatMap(x => x.items);
 const normaliser = s => String(s || '').toLowerCase().replace(/\s/g, '').replace(/−/g, '-').replace(/,/g, '.');
 
 function boutonsBlanches() {
   return '<h3>Épreuves blanches, tout dans l’application</h3><p>1 h 30, niveau concours, correction expliquée.</p>' +
-    (blanche && !blanche.finie ? bouton(`<b>Reprendre : ${BLANCHES[blanche.id].titre}</b>`, 'ep-breprendre', 'principal') : '') +
-    Object.entries(BLANCHES).map(([id, b]) => {
+    (blanche && !blanche.finie && BLANCHES[blanche.id] ? bouton(`<b>Reprendre : ${BLANCHES[blanche.id].titre}</b>`, 'ep-breprendre', 'principal') : '') +
+    Object.entries(BLANCHES).filter(([, b]) => !b.theme).map(([id, b]) => {
       const s = etat.scores[`blanche:${id}`];
       return bouton(`<b>${b.titre}</b>${s ? `<small> — ${fr(s.sur100)}/100</small>` : ''}`, `ep-bouvrir:${id}`, 'simple');
     }).join('');
@@ -132,13 +131,14 @@ function parcourir(rendu) {
     x.items.map(q => { const num = q.t + ++n[q.t]; return `<div class="question"><p><b>${num}.</b> ${q.q}</p>${rendu(q, i++)}</div>`; }).join('')).join('');
 }
 function ouvrirBlanche(id) {
-  afficher(retour('Toutes les épreuves', 'onglet:annales') + `<h2>${BLANCHES[id].titre}</h2>
-    <p>1 h 30, sans calculatrice. Il n’est pas nécessaire de tout traiter. Réponses brutes : écris une fraction sous la forme 3/4. QCM : juste +1, faux −0,25. Réponses brutes et rédigées : 1 point, sans pénalité. Le chrono continue même si tu quittes l’application.</p>` +
+  const th = BLANCHES[id].theme;
+  afficher((th ? retour('Retour au thème', `theme:${th}`) : retour('Toutes les épreuves', 'onglet:annales')) + `<h2>${BLANCHES[id].titre}</h2>
+    <p>${th ? '20 minutes' : '1 h 30'}, sans calculatrice. Il n’est pas nécessaire de tout traiter. Réponses brutes : écris une fraction sous la forme 3/4. QCM : juste +1, faux −0,25. Réponses brutes et rédigées : 1 point, sans pénalité. Le chrono continue même si tu quittes l’application.</p>` +
     (blanche && !blanche.finie ? '<p class="explication">Commencer effacera la copie en cours.</p>' : '') +
     bouton('Commencer', `ep-bdebut:${id}`, 'principal'));
 }
 function commencerBlanche(id) {
-  blanche = { id, fin: Date.now() + DUREE_BLANCHE, reponses: {}, notes: {}, ordre: questionsDe(id).map(q => (q.t === 'M' ? melanger(q.c.map((_, j) => j)) : null)), finie: false, etape: 'epreuve' };
+  blanche = { id, fin: Date.now() + (BLANCHES[id].duree ? BLANCHES[id].duree * 60000 : DUREE_BLANCHE), reponses: {}, notes: {}, ordre: questionsDe(id).map(q => (q.t === 'M' ? melanger(q.c.map((_, j) => j)) : null)), finie: false, etape: 'epreuve' };
   sauverBlanche();
   sujetBlanche();
 }
@@ -177,9 +177,22 @@ function corrigerBlanche() {
         const juste = q.r.includes(normaliser(r));
         return `<p class="explication ${juste ? 'ok' : 'ko'}">${juste ? 'Juste.' : 'Faux ou sans réponse.'} Réponse : <b>${q.r[0]}</b>. ${q.e}</p>`;
       }
-      return `<p class="explication">${q.e}</p><div class="ligne">${[['0', 0], ['½', 0.5], ['1', 1]].map(([t, v]) =>
+      return `<p class="explication">${q.e}</p>${bouton('Faire lire ma rédaction par Claude', `ep-bcopier:${i}`)}<div class="ligne">${[['0', 0], ['½', 0.5], ['1', 1]].map(([t, v]) =>
         `<button class="case${blanche.notes[i] === v ? ' coche' : ''}" data-action="ep-bnote:${i}_${v}">${t}</button>`).join('')}</div>`;
     }) + bouton('Voir mon total', 'ep-btotal', 'principal'));
+}
+// Prépare le message à coller dans l'application Claude, avec la photo de la copie.
+const texteBrut = html => { const d = document.createElement('div'); d.innerHTML = html.replace(/<sup>/g, '^').replace(/<sub>/g, '_'); return d.textContent; };
+function copierDemande(i, b) {
+  const q = questionsDe(blanche.id)[i];
+  const message = `Je prépare le concours TeSciA. Voici une question rédigée et son corrigé. Je joins la photo de ma copie : lis-la, dis-moi ce qui est juste, ce qui manque ou est faux dans la rédaction, et propose une note de 0 à 1. Si un passage est illisible, demande-le-moi au lieu de le deviner.\n\nQuestion : ${texteBrut(q.q)}\n\nCorrigé : ${texteBrut(q.e)}`;
+  const secours = () => {
+    const z = document.createElement('textarea');
+    z.value = message; z.rows = 8; z.style.width = '100%'; z.readOnly = true;
+    b.after(z); z.select();
+  };
+  if (!navigator.clipboard) return secours();
+  navigator.clipboard.writeText(message).then(() => (b.textContent = 'Copié : colle-le dans Claude avec ta photo'), secours);
 }
 function totalBlanche() {
   const qs = questionsDe(blanche.id), d = { M: 0, L: 0, R: 0 }, max = { M: 0, L: 0, R: 0 };
@@ -198,7 +211,7 @@ function totalBlanche() {
   sauverBlanche();
   afficher(`<h2>${BLANCHES[blanche.id].titre}</h2><p class="score">${fr(sur100)}/100</p>
     <p class="explication">QCM : ${fr(d.M)}/${max.M}<br>Réponses brutes : ${d.L}/${max.L}<br>Rédigées : ${fr(d.R)}/${max.R}<br><b>Total : ${fr(points)}/${qs.length}</b></p>` +
-    bouton('Revoir la correction', 'ep-bcorrige') + bouton('Retour aux épreuves', 'onglet:annales', 'principal'));
+    bouton('Revoir la correction', 'ep-bcorrige') + (BLANCHES[blanche.id].theme ? bouton('Retour au thème', `theme:${BLANCHES[blanche.id].theme}`, 'principal') : bouton('Retour aux épreuves', 'onglet:annales', 'principal')));
 }
 
 document.addEventListener('click', e => {
@@ -224,4 +237,5 @@ document.addEventListener('click', e => {
   }
   else if (a === 'ep-btotal') totalBlanche();
   else if (a === 'ep-bcorrige') corrigerBlanche();
+  else if (a === 'ep-bcopier') copierDemande(Number(v), b);
 });

@@ -97,7 +97,10 @@ function theme(id) {
   afficher(retour('Tous les thèmes', 'onglet:cours') + `<h2>${t.titre}</h2>` +
     t.chapitres.map((c, i) => carte(i + 1, c.titre, score(c.id) ? `Questions : ${texteScore(score(c.id))}` : 'Pas encore testé', `chapitre:${c.id}`, part(score(c.id)))).join('') +
     `<h3>Contrôle du thème</h3><p>${total} questions sur tous les chapitres, nouvelles à chaque fois.${s ? ` Dernier résultat : <b>${texteScore(s)}</b>.` : ''}</p>` +
-    bouton('Faire le contrôle', `controle:${id}`, 'principal'));
+    bouton('Faire le contrôle', `controle:${id}`, 'principal') +
+    `<h3>Niveau concours</h3><p>3 QCM, 2 réponses brutes et 1 question rédigée, en 20 minutes.${etat.scores[`blanche:t_${id}`] ? ` Dernier résultat : <b>${fr(etat.scores[`blanche:t_${id}`].sur100)}/100</b>.` : ''}</p>` +
+    (blanche && !blanche.finie && blanche.id === `t_${id}` ? bouton('Reprendre', 'ep-breprendre', 'principal') : '') +
+    bouton('M, L et R', `ep-bouvrir:t_${id}`));
 }
 function chapitre(id) {
   const c = chapitreDe(id), liste = c.theme.chapitres, i = liste.indexOf(c);
