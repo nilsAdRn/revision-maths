@@ -1,7 +1,7 @@
 // Grands thèmes → chapitres. Dans "qcm", la PREMIÈRE réponse de c est la bonne (l'ordre est mélangé à l'affichage).
-const THEMES = [
+const THEMES_COMBI = [
 {
-  id: 'suites', titre: 'Suites numériques', icone: 'u<sub>n</sub>',
+  id: 'suites', groupe: 'Suites et dénombrement', titre: 'Suites numériques', icone: 'u<sub>n</sub>',
   chapitres: [
   {
     id: 'arithmetiques', titre: 'Suites arithmétiques',
@@ -106,7 +106,7 @@ const THEMES = [
   }]
 },
 {
-  id: 'denombrement', titre: 'Dénombrement', icone: 'C',
+  id: 'denombrement', groupe: 'Suites et dénombrement', titre: 'Dénombrement', icone: 'C',
   chapitres: [
   {
     id: 'principes', titre: 'Les principes de comptage',
@@ -183,3 +183,5 @@ const THEMES = [
   }]
 }
 ];
+
+const THEMES = [...THEMES_BASES, ...THEMES_COMBI, ...THEMES_ANALYSE, ...THEMES_EXPERT];

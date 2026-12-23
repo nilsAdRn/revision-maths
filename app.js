@@ -45,11 +45,13 @@ const ECRANS = {
   cours() {
     const jours = Math.round((CONCOURS - aujourdhui()) / JOUR);
     afficher(`<p class="info">${jours > 0 ? `Concours dans ${jours} jours` : 'Révisions'}</p><h1>Bonjour</h1>` +
-      THEMES.map(t => {
+      THEMES.map((t, k) => {
+        const titreGroupe = t.groupe !== THEMES[k - 1]?.groupe ? `<h3>${t.groupe}</h3>` : '';
         const faits = t.chapitres.filter(c => score(c.id)).length;
         const progression = t.chapitres.reduce((n, c) => n + part(score(c.id)), 0) / t.chapitres.length;
-        return carte(t.icone, t.titre, `${faits}/${t.chapitres.length} chapitres testés`, `theme:${t.id}`, progression);
+        return titreGroupe + carte(t.icone, t.titre, `${faits}/${t.chapitres.length} chapitres testés`, `theme:${t.id}`, progression);
       }).join('') +
+      '<h3>Tout revoir</h3>' +
       carte('Σ', 'Grand récapitulatif', 'Tous les résumés', 'recap') +
       bouton('Série de 10 minutes', 'serie:tout', 'principal'));
   },

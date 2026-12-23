@@ -29,3 +29,4 @@ article h3{margin-top:16px}.resume{padding:10px 16px}.resume ul{margin:6px 0;pad
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--papier);border-top:1.5px solid var(--encre);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;border-radius:0;background:none;margin:0;font-size:12px;padding:16px 2px;color:var(--doux)}
 nav button.actif{color:var(--encre);font-weight:600}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}td,th{border:1px solid #1d2a4d33;padding:6px 4px;text-align:center}
