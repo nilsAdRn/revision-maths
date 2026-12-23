@@ -191,6 +191,8 @@ function lancerSerie(id) {
 }
 // Les chapitres dont viennent les QCM de chaque série.
 const CHAPITRES_SERIE = {
+  logique: ['ensembles', 'parties', 'implications', 'raisonnements'],
+  probabilites: THEMES.find(t => t.id === 'probabilites').chapitres.map(c => c.id),
   derivees: ['derivation-1', 'derivation-composee', 'exponentielle', 'ln-fonction'],
   analyse: ['limites', 'limites-fonctions', 'croissances', 'ln-algebre', 'cercle', 'fonctions-trigo'],
   algebre: ['calcul', 'second-degre'],

@@ -81,4 +81,24 @@ Object.assign(GENERATEURS, {
       return { q: `|z|² pour z = ${nb(a)} ${terme(b)}i.`, r: a * a + b * b, e: `a² + b² = ${a * a + b * b}` }; }
   ]
 });
-const NOMS_SERIES = { derivees: 'Dérivées', analyse: 'Limites, ln et trigo', algebre: 'Second degré', geometrie: 'Géométrie', suites: 'Suites', denombrement: 'Dénombrement', arithmetique: 'Arithmétique', complexes: 'Complexes' };
+Object.assign(GENERATEURS, {
+  logique: [
+    () => { const i = alea(2, 9), a = i + alea(3, 20), b = i + alea(3, 20);
+      return { q: `Card A = ${a}, Card B = ${b}, Card(A ∩ B) = ${i}. Card(A ∪ B) ?`, r: a + b - i, e: `${a} + ${b} − ${i} = ${a + b - i}` }; },
+    () => { const n = alea(3, 8);
+      return { q: `E a ${n} éléments. Nombre de parties de E ?`, r: 2 ** n, e: `2<sup>${n}</sup> = ${2 ** n}` }; },
+    () => { const n = alea(20, 90), a = alea(5, n - 5);
+      return { q: `E a ${n} éléments et A en a ${a}. Card du complémentaire de A ?`, r: n - a, e: `${n} − ${a} = ${n - a}` }; },
+    () => { const n = alea(20, 200), k = alea(3, 9), r = Math.floor(n / k);
+      return { q: `Combien d’entiers x de {1, …, ${n}} vérifient « ${k} divise x » ?`, r, e: `Ce sont les multiples ${k}, ${2 * k}, …, ${k * r}.` }; }
+  ],
+  probabilites: [
+    () => { const n = alea(2, 9) * 20, p = [10, 25, 50, 75][alea(0, 3)];
+      return { q: `X suit une loi binomiale B(${n} ; ${p / 100}). Espérance de X ?`, r: n * p / 100, e: `np = ${n} × ${p / 100} = ${n * p / 100}` }; },
+    () => { const a = alea(2, 9), b = alea(2, 9);
+      return { q: `P(A) = ${a / 10}, P<sub>A</sub>(B) = ${b / 10}. Que vaut 100 × P(A ∩ B) ?`, r: a * b, e: `${a / 10} × ${b / 10} = ${a * b / 100}` }; },
+    () => { const a = alea(1, 6), b = alea(1, 9 - a);
+      return { q: `A et B incompatibles, P(A) = ${a / 10}, P(B) = ${b / 10}. Que vaut 10 × P(A ∪ B) ?`, r: a + b, e: `P(A ∪ B) = ${(a + b) / 10}` }; }
+  ]
+});
+const NOMS_SERIES = { logique: 'Vocabulaire ensembliste et logique', probabilites: 'Probabilités', derivees: 'Dérivées', analyse: 'Limites, ln et trigo', algebre: 'Second degré', geometrie: 'Géométrie', suites: 'Suites', denombrement: 'Dénombrement', arithmetique: 'Arithmétique', complexes: 'Complexes' };
