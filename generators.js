@@ -2,7 +2,9 @@
 const alea = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const nonNul = (a, b) => { let x = 0; while (x === 0) x = alea(a, b); return x; };
 const fact = n => (n <= 1 ? 1 : n * fact(n - 1));
-const comb = (n, p) => fact(n) / (fact(p) * fact(n - p));
+// Calculs exacts, sans passer par de grandes factorielles.
+const comb = (n, p) => { let r = 1; for (let k = 1; k <= p; k++) r = (r * (n - p + k)) / k; return r; };
+const arr = (n, p) => { let r = 1; for (let k = 0; k < p; k++) r *= n - k; return r; };
 const signe = x => (x < 0 ? '− ' + -x : '+ ' + x);
 const nb = x => String(x).replace('-', '−');
 const coef = x => (x === 1 ? '' : x === -1 ? '−' : nb(x)); // devant une variable : x plutôt que 1x
@@ -22,7 +24,7 @@ const GENERATEURS = {
   denombrement: [
     () => { const n = alea(5, 12), p = alea(2, 3);
       return { q: `Calculer C(${n},${p}).`, r: comb(n, p), e: `${n}! / (${p}! × ${n - p}!) = ${comb(n, p)}` }; },
-    () => { const n = alea(5, 9), p = alea(2, 3), r = fact(n) / fact(n - p);
+    () => { const n = alea(5, 9), p = alea(2, 3), r = arr(n, p);
       return { q: `Nombre de podiums ordonnés de ${p} personnes choisies parmi ${n}.`, r, e: `L'ordre compte : ${n}!/${n - p}! = ${r}` }; },
     () => { const n = alea(2, 6), p = alea(2, 4);
       return { q: `Nombre de mots de ${p} lettres sur un alphabet de ${n} lettres.`, r: n ** p, e: `${n}<sup>${p}</sup> = ${n ** p}` }; },

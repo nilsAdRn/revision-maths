@@ -11,10 +11,32 @@ const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } 
 // Une clé de question s'écrit "idChapitre:numéro".
 const CHAPITRES = THEMES.flatMap(t => t.chapitres.map(c => Object.assign(c, { theme: t })));
 const chapitreDe = id => CHAPITRES.find(c => c.id === id);
-const question = cle => { const [id, i] = cle.split(':'); return chapitreDe(id)?.qcm[i]; };
-const clesDe = c => c.qcm.map((_, i) => `${c.id}:${i}`);
+
+// Une question : { id du chapitre, q, c (bonne réponse en premier), e }. Sa clé sert à ne jamais la reposer.
+const cleDe = x => `${x.id}|${x.q}|${x.c[0]}`;
+// Anciennes clés "chapitre:numéro" : on y rattache la question.
+for (const [cle, s] of Object.entries(etat.erreurs)) {
+  if (s.item) continue;
+  const [id, i] = cle.split(':'), q = chapitreDe(id)?.qcm[i];
+  delete etat.erreurs[cle];
+  if (q) { const item = { id, ...q }; etat.erreurs[cleDe(item)] = { ...s, item }; }
+}
+etat.vues = etat.vues || {};
+
+// n questions jamais posées pour un chapitre : d'abord quelques questions rédigées à la main, puis des questions générées.
+function tirer(c, n) {
+  const fixes = melanger(c.qcm.map(q => ({ id: c.id, ...q }))).filter(x => !etat.vues[cleDe(x)]).slice(0, Math.floor(n / 2));
+  const prises = new Set(fixes.map(cleDe)), liste = [...fixes];
+  const generer = () => { const [q, choix, e] = pick(QGEN[c.id])(); return { id: c.id, q, c: choix, e }; };
+  for (let essai = 0; liste.length < n && essai < 600; essai++) {
+    const x = generer(), k = cleDe(x);
+    // Passé 500 essais, toutes les variantes ont été vues : on accepte d'en revoir.
+    if (!prises.has(k) && (!etat.vues[k] || essai > 500)) { prises.add(k); liste.push(x); }
+  }
+  return liste;
+}
 const aujourdhui = () => new Date().setHours(0, 0, 0, 0);
-const suivies = () => Object.keys(etat.erreurs).filter(question);
+const suivies = () => Object.keys(etat.erreurs);
 const dues = () => suivies().filter(k => etat.erreurs[k].date <= aujourdhui());
 let minuteur = null;
 
@@ -71,10 +93,10 @@ const ECRANS = {
 function theme(id) {
   const t = THEMES.find(x => x.id === id);
   const s = score(`theme:${id}`);
-  const total = t.chapitres.reduce((n, c) => n + c.qcm.length, 0);
+  const total = 3 * t.chapitres.length;
   afficher(retour('Tous les thèmes', 'onglet:cours') + `<h2>${t.titre}</h2>` +
     t.chapitres.map((c, i) => carte(i + 1, c.titre, score(c.id) ? `Questions : ${texteScore(score(c.id))}` : 'Pas encore testé', `chapitre:${c.id}`, part(score(c.id)))).join('') +
-    `<h3>Contrôle du thème</h3><p>${total} questions sur tous les chapitres, mélangées.${s ? ` Dernier résultat : <b>${texteScore(s)}</b>.` : ''}</p>` +
+    `<h3>Contrôle du thème</h3><p>${total} questions sur tous les chapitres, nouvelles à chaque fois.${s ? ` Dernier résultat : <b>${texteScore(s)}</b>.` : ''}</p>` +
     bouton('Faire le contrôle', `controle:${id}`, 'principal'));
 }
 function chapitre(id) {
@@ -82,7 +104,7 @@ function chapitre(id) {
   afficher(retour(c.theme.titre, `theme:${c.theme.id}`) +
     `<p class="info">Chapitre ${i + 1} sur ${liste.length}</p><h2>${c.titre}</h2><article>${c.cours}</article>
     <h3>À retenir</h3><div class="resume">${c.resume}</div>
-    ${bouton(`Vérifier que j’ai compris (${c.qcm.length} questions)`, `qcm:${id}`, 'principal')}
+    ${bouton('Vérifier que j’ai compris (4 questions)', `qcm:${id}`, 'principal')}
     <div class="paire">${i > 0 ? bouton('← Précédent', `chapitre:${liste[i - 1].id}`) : ''}${i < liste.length - 1 ? bouton('Suivant →', `chapitre:${liste[i + 1].id}`) : ''}</div>`);
 }
 function recap() {
@@ -92,32 +114,34 @@ function recap() {
 
 // --- QCM : questions d'un chapitre, contrôle d'un thème ou révision des erreurs ---
 let session = null;
-function lancerQcm(cles, contexte = {}) {
-  session = { cles: melanger(cles), i: 0, parChapitre: {}, points: 0, contexte, repondu: false };
+function lancerQcm(items, contexte = {}) {
+  session = { items: melanger(items), i: 0, parChapitre: {}, points: 0, contexte, repondu: false };
   montrerQuestion();
 }
 function montrerQuestion() {
-  const q = question(session.cles[session.i]);
+  const q = session.items[session.i];
   session.repondu = false;
+  etat.vues[cleDe(q)] = 1;
+  sauver();
   session.choix = melanger(q.c.map((_, j) => j)); // 0 = bonne réponse
-  afficher(`<p class="info">Question ${session.i + 1} sur ${session.cles.length} · juste +1, faux −0,25, passer 0</p>
-    ${barre(session.i / session.cles.length)}<p class="enonce">${q.q}</p>` +
+  afficher(`<p class="info">Question ${session.i + 1} sur ${session.items.length} · juste +1, faux −0,25, passer 0</p>
+    ${barre(session.i / session.items.length)}<p class="enonce">${q.q}</p>` +
     session.choix.map(j => bouton(q.c[j], `rep:${j}`, 'choix')).join('') +
     bouton('Passer', 'rep:-1') + '<div id="retour"></div>' + bouton('Quitter', 'onglet:cours', 'retour'));
 }
 function repondre(j) {
   if (session.repondu) return;
   session.repondu = true;
-  const cle = session.cles[session.i], q = question(cle), juste = j === 0;
+  const q = session.items[session.i], cle = cleDe(q), juste = j === 0;
   const gain = juste ? 1 : j < 0 ? 0 : -0.25;
-  const id = cle.split(':')[0];
+  const id = q.id;
   const s = session.parChapitre[id] || (session.parChapitre[id] = { points: 0, total: 0 });
   s.points += gain; s.total++; session.points += gain;
-  if (!juste) etat.erreurs[cle] = { niveau: 0, date: aujourdhui() + DELAIS[0] * JOUR };
+  if (!juste) etat.erreurs[cle] = { niveau: 0, date: aujourdhui() + DELAIS[0] * JOUR, item: q };
   else if (etat.erreurs[cle] && etat.erreurs[cle].date <= aujourdhui()) {
     const n = etat.erreurs[cle].niveau + 1;
     if (n >= DELAIS.length) delete etat.erreurs[cle];
-    else etat.erreurs[cle] = { niveau: n, date: aujourdhui() + DELAIS[n] * JOUR };
+    else etat.erreurs[cle] = { niveau: n, date: aujourdhui() + DELAIS[n] * JOUR, item: q };
   }
   sauver();
   vue.querySelectorAll('[data-action^="rep:"]').forEach(b => {
@@ -130,8 +154,8 @@ function repondre(j) {
     `<p class="explication">${juste ? 'Juste. ' : ''}${q.e}</p>${bouton('Continuer', 'suivant', 'principal')}`;
 }
 function suivant() {
-  if (++session.i < session.cles.length) return montrerQuestion();
-  const total = { points: session.points, total: session.cles.length };
+  if (++session.i < session.items.length) return montrerQuestion();
+  const total = { points: session.points, total: session.items.length };
   const { chapitre: idC, theme: idT } = session.contexte;
   let suite = bouton('Retour à l’accueil', 'onglet:cours', 'principal');
   let detail = '';
@@ -165,7 +189,12 @@ function lancerSerie(id) {
 function exercice() {
   if (Date.now() >= serie.fin) return finSerie();
   const liste = serie.id === 'tout' ? Object.values(GENERATEURS).flat() : GENERATEURS[serie.id];
-  serie.ex = liste[alea(0, liste.length - 1)]();
+  for (let essai = 0; essai < 100; essai++) {
+    serie.ex = liste[alea(0, liste.length - 1)]();
+    if (!etat.vues['serie|' + serie.ex.q]) break;
+  }
+  etat.vues['serie|' + serie.ex.q] = 1;
+  sauver();
   serie.repondu = false;
   afficher(`<p class="info"><span id="temps"></span> · ${serie.justes}/${serie.total} juste(s)</p>
     <p class="enonce">${serie.ex.q}</p>
@@ -211,9 +240,9 @@ document.addEventListener('click', e => {
   else if (a === 'theme') theme(v);
   else if (a === 'chapitre') chapitre(v);
   else if (a === 'recap') recap();
-  else if (a === 'qcm') lancerQcm(clesDe(chapitreDe(v)), { chapitre: v });
-  else if (a === 'controle') lancerQcm(THEMES.find(t => t.id === v).chapitres.flatMap(clesDe), { theme: v });
-  else if (a === 'revoir') lancerQcm(dues());
+  else if (a === 'qcm') lancerQcm(tirer(chapitreDe(v), 4), { chapitre: v });
+  else if (a === 'controle') lancerQcm(THEMES.find(t => t.id === v).chapitres.flatMap(c => tirer(c, 3)), { theme: v });
+  else if (a === 'revoir') lancerQcm(dues().map(k => etat.erreurs[k].item));
   else if (a === 'rep') repondre(Number(v));
   else if (a === 'suivant') suivant();
   else if (a === 'serie') { activer('entrainement'); lancerSerie(v); }
