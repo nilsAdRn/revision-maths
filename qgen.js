@@ -21,6 +21,14 @@ const QGEN = {
     () => { const a = alea(-9, 3), c = a + alea(1, 5), b = c + alea(1, 5), d = b + alea(1, 5);
       return [`[${nb(a)} ; ${nb(b)}] ∩ ]${nb(c)} ; ${nb(d)}] est égal à :`, F(`]${nb(c)} ; ${nb(b)}]`, `[${nb(a)} ; ${nb(d)}]`, `[${nb(c)} ; ${nb(b)}]`, `[${nb(a)} ; ${nb(c)}[`), 'Il faut appartenir aux deux intervalles ; les crochets suivent les bornes d’origine.']; }
   ],
+  parties: [
+    () => { const n = alea(3, 12), p = alea(2, 9);
+      return [`E a ${n} éléments et F en a ${p}. Nombre de couples de E × F :`, N(n * p, n + p, n ** p, 2 ** n), `${n} × ${p}.`]; },
+    () => { const n = alea(4, 14), k = alea(1, 3), r = 2 ** (n - k);
+      return [`E a ${n} éléments. Combien de parties de E contiennent ${k} élément(s) fixé(s) à l’avance ?`, N(r, 2 ** n, 2 ** k, 2 ** n - 2 ** k), `On choisit librement parmi les ${n - k} autres : 2^${n - k}.`]; },
+    () => { const a = alea(5, 40), i = alea(1, a - 1);
+      return [`Card A = ${a} et Card(A ∩ B) = ${i}. Card(A \\ B) vaut :`, N(a - i, a + i, i, a), `On retire de A les éléments qui sont aussi dans B.`]; }
+  ],
   implications: [
     () => { const k = alea(-20, 20), [op, non, piege] = pick([['≥', '<', '≤'], ['>', '≤', '<'], ['≤', '>', '≥'], ['<', '≥', '>']]);
       return [`La négation de « ∀x ∈ ℝ, f(x) ${op} ${nb(k)} » est :`, F(`∃x ∈ ℝ, f(x) ${non} ${nb(k)}`, `∀x ∈ ℝ, f(x) ${non} ${nb(k)}`, `∃x ∈ ℝ, f(x) ${piege} ${nb(k)}`, `∃x ∈ ℝ, f(x) ${op} ${nb(k)}`), 'On échange ∀ et ∃ et on nie la propriété.']; },

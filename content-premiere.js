@@ -4,7 +4,7 @@ const C = (id, titre, cours, resume, qcm) => ({ id, titre, cours, resume: `<ul>$
 const BASES = 'Les bases';
 
 const THEMES_BASES = [
-T('logique', BASES, 'Logique et raisonnements', '∀', [
+T('logique', BASES, 'Vocabulaire ensembliste et logique', '∀', [
 C('ensembles', 'Ensembles', `
 <h3>Vocabulaire</h3>
 <p>x ∈ E : x est un élément de E. A ⊂ E : tous les éléments de A sont dans E. ∅ est l'ensemble vide.</p>
@@ -17,6 +17,20 @@ C('ensembles', 'Ensembles', `
 [['Card A = 12, Card B = 9, Card(A ∩ B) = 4. Card(A ∪ B) vaut :', ['17', '21', '25', '13'], '12 + 9 − 4 = 17.'],
  ['[0 ; 3] ∩ ]2 ; 5] est égal à :', [']2 ; 3]', '[0 ; 5]', '[2 ; 3]', ']0 ; 2['], 'Il faut 0 ≤ x ≤ 3 et 2 < x ≤ 5.'],
  ['Le complémentaire de A ∩ B est :', ['la réunion des complémentaires', 'l’intersection des complémentaires', 'A ∪ B', 'l’ensemble vide'], 'Ne pas être dans les deux, c’est ne pas être dans A ou ne pas être dans B.']]),
+C('parties', 'Inclusion, parties et produit cartésien', `
+<h3>Inclusion et égalité</h3>
+<p>A ⊂ B signifie : ∀x, x ∈ A ⇒ x ∈ B. Pour le démontrer, on prend x quelconque dans A et on montre qu'il est dans B.</p>
+<p>A = B ⇔ A ⊂ B <b>et</b> B ⊂ A (double inclusion).</p>
+<h3>Différence</h3><p>A \ B : les éléments de A qui ne sont pas dans B.</p>
+<h3>Ensemble des parties</h3>
+<p>𝒫(E) est l'ensemble de toutes les parties de E, y compris ∅ et E. Si E a n éléments, 𝒫(E) en a 2<sup>n</sup>.</p>
+<p>Attention : x ∈ E (élément), {x} ⊂ E (partie), {x} ∈ 𝒫(E).</p>
+<h3>Produit cartésien</h3>
+<p>E × F : les couples (x, y) avec x ∈ E et y ∈ F. L'ordre compte. Card(E × F) = Card E × Card F.</p>`,
+['Égalité : double inclusion', '𝒫(E) a 2^n éléments', 'Card(E×F) = Card E × Card F'],
+[['E = {1 ; 2 ; 3}. Laquelle est vraie ?', ['{1} ∈ 𝒫(E)', '1 ∈ 𝒫(E)', '{1} ∈ E', '1 ⊂ E'], '{1} est une partie de E, donc un élément de 𝒫(E).'],
+ ['Pour démontrer que A = B, on montre :', ['A ⊂ B et B ⊂ A', 'A ⊂ B seulement', 'que A et B ont un élément commun', 'que A ∩ B n’est pas vide'], 'C’est la double inclusion.'],
+ ['Card E = 4 et Card F = 3. Card(E × F) vaut :', ['12', '7', '64', '81'], '4 × 3.']]),
 C('implications', 'Implications et quantificateurs', `
 <h3>Implication et équivalence</h3>
 <p>P ⇒ Q signifie : si P est vraie, alors Q est vraie. P est une condition <b>suffisante</b> de Q, et Q une condition <b>nécessaire</b> de P.</p>
