@@ -118,9 +118,9 @@ const questionsDe = id => BLANCHES[id].exercices.flatMap(x => x.items);
 const normaliser = s => String(s || '').toLowerCase().replace(/\s/g, '').replace(/−/g, '-').replace(/,/g, '.');
 
 function boutonsBlanches() {
-  return '<h3>Épreuves blanches, tout dans l’application</h3><p>1 h 30, niveau concours, correction expliquée.</p>' +
+  return (typeof boutonsNiveaux === 'function' ? boutonsNiveaux() : '') + '<h3>Épreuves blanches, tout dans l’application</h3><p>1 h 30, niveau concours, correction expliquée.</p>' +
     (blanche && !blanche.finie && BLANCHES[blanche.id] ? bouton(`<b>Reprendre : ${BLANCHES[blanche.id].titre}</b>`, 'ep-breprendre', 'principal') : '') +
-    Object.entries(BLANCHES).filter(([, b]) => !b.theme).map(([id, b]) => {
+    Object.entries(BLANCHES).filter(([, b]) => !b.theme && !b.duree).map(([id, b]) => {
       const s = etat.scores[`blanche:${id}`];
       return bouton(`<b>${b.titre}</b>${s ? `<small> — ${fr(s.sur100)}/100</small>` : ''}`, `ep-bouvrir:${id}`, 'simple');
     }).join('');
