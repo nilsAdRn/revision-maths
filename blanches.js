@@ -143,10 +143,11 @@ function commencerBlanche(id) {
   sujetBlanche();
 }
 function sujetBlanche() {
+  blanche.etape = 'epreuve';
   afficher(retour('Toutes les épreuves', 'onglet:annales') + '<p class="chrono" id="temps"></p>' +
     parcourir((q, i) => q.t === 'M'
       ? blanche.ordre[i].map(j => `<button class="choix${blanche.reponses[i] === j ? ' coche' : ''}" data-action="ep-bm:${i}-${j}">${q.c[j]}</button>`).join('')
-      : q.t === 'L' ? `<input data-b="${i}" placeholder="Ta réponse" autocomplete="off">` : '<p class="info">À rédiger sur papier.</p>') +
+      : q.t === 'L' ? `<input data-b="${i}" placeholder="Ta réponse" autocomplete="off">` : `<p class="info">À rédiger sur papier.</p>${bouton('Copier la demande de note pour une IA', `ep-bcopier:${i}`)}`) +
     bouton('J’ai terminé : corriger', 'ep-bterminer', 'principal'));
   vue.querySelectorAll('[data-b]').forEach(el => {
     el.value = blanche.reponses[el.dataset.b] || '';
@@ -203,7 +204,10 @@ function copier(message, b) {
 }
 function copierDemande(i, b) {
   const q = questionsDe(blanche.id)[i];
-  copier(`${consigneNotation}\n\nQuestion posée : ${texteBrut(q.q)}\n\nCorrigé de référence (une autre démonstration correcte vaut autant) : ${texteBrut(q.e)}`, b);
+  const donnees = BLANCHES[blanche.id].exercices.find(x => x.items.includes(q)).intro;
+  // Le corrigé n'est joint qu'après l'épreuve, pour ne pas le dévoiler pendant.
+  copier(`${consigneNotation}\n\n${donnees ? `Données de l'exercice : ${texteBrut(donnees)}\n\n` : ''}Question posée : ${texteBrut(q.q)}` +
+    (blanche.etape === 'correction' ? `\n\nCorrigé de référence (une autre démonstration correcte vaut autant) : ${texteBrut(q.e)}` : ''), b);
 }
 function totalBlanche() {
   const qs = questionsDe(blanche.id), d = { M: 0, L: 0, R: 0 }, max = { M: 0, L: 0, R: 0 };
