@@ -182,7 +182,7 @@ function corrigerBlanche() {
     }) + bouton('Voir mon total', 'ep-btotal', 'principal'));
 }
 // Prépare le message à coller dans l'application Claude, avec la photo de la copie.
-const texteBrut = html => { const d = document.createElement('div'); d.innerHTML = html.replace(/<sup>/g, '^').replace(/<sub>/g, '_'); return d.textContent; };
+const texteBrut = html => { const d = document.createElement('div'); d.innerHTML = html.replace(/<sup>(.*?)<\/sup>/g, '^($1)').replace(/<sub>/g, '_'); return d.textContent; };
 function copierDemande(i, b) {
   const q = questionsDe(blanche.id)[i];
   const message = `Je prépare le concours TeSciA. Voici une question rédigée et son corrigé. Je joins la photo de ma copie : lis-la, dis-moi ce qui est juste, ce qui manque ou est faux dans la rédaction, et propose une note de 0 à 1. Si un passage est illisible, demande-le-moi au lieu de le deviner.\n\nQuestion : ${texteBrut(q.q)}\n\nCorrigé : ${texteBrut(q.e)}`;
