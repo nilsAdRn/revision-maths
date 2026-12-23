@@ -177,22 +177,33 @@ function corrigerBlanche() {
         const juste = q.r.includes(normaliser(r));
         return `<p class="explication ${juste ? 'ok' : 'ko'}">${juste ? 'Juste.' : 'Faux ou sans réponse.'} Réponse : <b>${q.r[0]}</b>. ${q.e}</p>`;
       }
-      return `<p class="explication">${q.e}</p>${bouton('Faire lire ma rédaction par Claude', `ep-bcopier:${i}`)}<div class="ligne">${[['0', 0], ['½', 0.5], ['1', 1]].map(([t, v]) =>
+      return `<p class="explication">${q.e}</p>${bouton('Copier la demande de note pour une IA', `ep-bcopier:${i}`)}<div class="ligne">${[['0', 0], ['½', 0.5], ['1', 1]].map(([t, v]) =>
         `<button class="case${blanche.notes[i] === v ? ' coche' : ''}" data-action="ep-bnote:${i}_${v}">${t}</button>`).join('')}</div>`;
     }) + bouton('Voir mon total', 'ep-btotal', 'principal'));
 }
-// Prépare le message à coller dans l'application Claude, avec la photo de la copie.
+// Prépare le message à coller dans une IA, avec la photo de la copie.
 const texteBrut = html => { const d = document.createElement('div'); d.innerHTML = html.replace(/<sup>(.*?)<\/sup>/g, '^($1)').replace(/<sub>/g, '_'); return d.textContent; };
-function copierDemande(i, b) {
-  const q = questionsDe(blanche.id)[i];
-  const message = `Je prépare le concours TeSciA. Voici une question rédigée et son corrigé. Je joins la photo de ma copie : lis-la, dis-moi ce qui est juste, ce qui manque ou est faux dans la rédaction, et propose une note de 0 à 1. Si un passage est illisible, demande-le-moi au lieu de le deviner.\n\nQuestion : ${texteBrut(q.q)}\n\nCorrigé : ${texteBrut(q.e)}`;
+const consigneNotation = `Tu es correcteur de mathématiques du concours TeSciA. Je joins à ce message la ou les photos de ma réponse écrite à la main. Note ce que j'ai réellement écrit, pas ce que j'ai voulu dire.
+
+Réponds dans cet ordre :
+1. NOTE : une note sur 10, puis la note à reporter dans mon application (0, 0,5 ou 1).
+2. Ce qui est juste.
+3. Ce qui est faux ou manque, ligne par ligne.
+4. Une rédaction modèle courte.
+
+Si aucune photo n'est jointe, demande-la-moi et ne note rien. Si un passage est illisible, dis lequel au lieu de le deviner.`;
+function copier(message, b) {
   const secours = () => {
     const z = document.createElement('textarea');
     z.value = message; z.rows = 8; z.style.width = '100%'; z.readOnly = true;
     b.after(z); z.select();
   };
   if (!navigator.clipboard) return secours();
-  navigator.clipboard.writeText(message).then(() => (b.textContent = 'Copié : colle-le dans Claude avec ta photo'), secours);
+  navigator.clipboard.writeText(message).then(() => (b.textContent = 'Copié : colle-le dans l’IA avec ta photo'), secours);
+}
+function copierDemande(i, b) {
+  const q = questionsDe(blanche.id)[i];
+  copier(`${consigneNotation}\n\nQuestion posée : ${texteBrut(q.q)}\n\nCorrigé de référence (une autre démonstration correcte vaut autant) : ${texteBrut(q.e)}`, b);
 }
 function totalBlanche() {
   const qs = questionsDe(blanche.id), d = { M: 0, L: 0, R: 0 }, max = { M: 0, L: 0, R: 0 };

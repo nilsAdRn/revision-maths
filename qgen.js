@@ -240,7 +240,7 @@ const QGEN = {
       return [`Le nombre de diviseurs positifs de ${n} est :`, N(d, p + q + r, p * q * Math.max(r, 1), d - 2), `${n} = 2^${p} × 3^${q} × 5^${r}.`]; },
     () => { const bon = pick(prem.slice(12)), comp = () => { let x; do x = pick(prem.slice(2, 8)) * pick(prem.slice(2, 8)); while (estPremier(x)); return x; };
       const s = new Set(); while (s.size < 3) s.add(comp());
-      return [`Lequel de ces nombres est premier ? (liste contenant ${[...s][0]})`, [bon, ...s].map(String), `Les autres sont des produits de petits premiers.`]; }
+      return ['Lequel de ces nombres est premier ?', [bon, ...s].map(String), `Les autres sont des produits de petits premiers.`]; }
   ],
   // --- Complexes ---
   algebrique: [

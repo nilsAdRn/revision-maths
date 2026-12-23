@@ -95,7 +95,8 @@ function correction() {
     (repondues.length ? repondues.map(q => `<p class="info">${q} · ta réponse : ${copie.reponses[q]}</p>` + ligneLettres(q, copie.corrige[q], 'ep-c')).join('') : '<p>Aucune réponse au QCM.</p>') +
     '<h3>Réponses brutes</h3>' +
     (brutes.length ? brutes.map(q => `<p class="info">${q} · ta réponse : <span data-texte="${q}"></span></p><div class="ligne">${choixNote(q, [['Juste', 1], ['Faux', 0]])}</div>`).join('') : '<p>Aucune réponse brute.</p>') +
-    '<h3>Questions rédigées</h3><p>Note-toi avec le corrigé.</p>' +
+    '<h3>Questions rédigées</h3><p>Note-toi avec le corrigé, ou demande une note à une IA.</p>' +
+    bouton('Copier la demande de note pour une IA', 'ep-ia') +
     numeros('R', r).map(q => `<div class="ligne"><span>${q}</span>${choixNote(q, [['0', 0], ['½', 0.5], ['1', 1]])}</div>`).join('') +
     bouton('Voir mon total', 'ep-total', 'principal'));
   vue.querySelectorAll('[data-texte]').forEach(s => (s.textContent = copie.reponses[s.dataset.texte]));
@@ -144,4 +145,5 @@ document.addEventListener('click', e => {
   }
   else if (a === 'ep-terminer') { if (confirm('Terminer l’épreuve ? Tu ne pourras plus modifier tes réponses.')) correction(); }
   else if (a === 'ep-total') total();
+  else if (a === 'ep-ia') copier(`${consigneNotation}\n\nJe joins aussi une capture de la question et, si je l'ai, de son corrigé.`, b);
 });

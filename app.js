@@ -78,7 +78,7 @@ const ECRANS = {
       bouton('Série de 10 minutes', 'serie:tout', 'principal'));
   },
   entrainement() {
-    afficher('<h2>Entraînement</h2><p>Séries de 10 minutes, sans calculatrice. Réponds par un nombre entier.</p>' +
+    afficher('<h2>Entraînement</h2><p>Séries de 10 minutes, sans calculatrice : 3 QCM pour 1 réponse brute.</p>' +
       Object.entries(NOMS_SERIES).map(([id, n]) => bouton(`<b>${n}</b>`, `serie:${id}`, 'simple')).join('') +
       bouton('<b>Mélange</b>', 'serie:tout', 'simple'));
   },
@@ -189,23 +189,65 @@ function lancerSerie(id) {
   minuteur = setInterval(majTemps, 500);
   exercice();
 }
+// Les chapitres dont viennent les QCM de chaque série.
+const CHAPITRES_SERIE = {
+  derivees: ['derivation-1', 'derivation-composee', 'exponentielle', 'ln-fonction'],
+  analyse: ['limites', 'limites-fonctions', 'croissances', 'ln-algebre', 'cercle', 'fonctions-trigo'],
+  algebre: ['calcul', 'second-degre'],
+  geometrie: ['vecteurs', 'produit-scalaire', 'droites-cercles', 'configurations'],
+  suites: ['arithmetiques', 'geometriques', 'arithmetico-geometriques', 'recurrence'],
+  denombrement: ['principes', 'listes', 'combinaisons', 'binome'],
+  arithmetique: ['divisibilite', 'congruences', 'pgcd', 'premiers'],
+  complexes: ['algebrique', 'trigonometrique', 'equations-complexes']
+};
+// Renvoie un tirage jamais vu (ou le dernier essai quand tout a été vu).
+function inedit(fabriquer, cle) {
+  let x;
+  for (let essai = 0; essai < 100; essai++) { x = fabriquer(); if (!etat.vues[cle(x)]) break; }
+  etat.vues[cle(x)] = 1;
+  sauver();
+  return x;
+}
+// Comme au concours, surtout des QCM : 3 QCM puis 1 réponse brute.
 function exercice() {
   if (Date.now() >= serie.fin) return finSerie();
-  const liste = serie.id === 'tout' ? Object.values(GENERATEURS).flat() : GENERATEURS[serie.id];
-  for (let essai = 0; essai < 100; essai++) {
-    serie.ex = liste[alea(0, liste.length - 1)]();
-    if (!etat.vues['serie|' + serie.ex.q]) break;
-  }
-  etat.vues['serie|' + serie.ex.q] = 1;
-  sauver();
+  serie.n = (serie.n || 0) + 1;
   serie.repondu = false;
-  afficher(`<p class="info"><span id="temps"></span> · ${serie.justes}/${serie.total} juste(s)</p>
-    <p class="enonce">${serie.ex.q}</p>
-    <form id="form"><input id="saisie" inputmode="text" autocomplete="off" placeholder="Réponse">
-    <button class="principal">Valider</button></form><div id="retour"></div>${bouton('Arrêter', 'fin')}`);
+  const brute = serie.n % 4 === 0;
+  let corps;
+  if (brute) {
+    const liste = serie.id === 'tout' ? Object.values(GENERATEURS).flat() : GENERATEURS[serie.id];
+    serie.ex = inedit(() => pick(liste)(), x => 'serie|' + x.q);
+    corps = `<p class="info">Réponse brute : un nombre entier</p><p class="enonce">${serie.ex.q}</p>
+      <form id="form"><input id="saisie" inputmode="text" autocomplete="off" placeholder="Réponse">
+      <button class="principal">Valider</button></form>`;
+  } else {
+    const ids = serie.id === 'tout' ? Object.keys(QGEN) : CHAPITRES_SERIE[serie.id];
+    serie.ex = inedit(() => { const id = pick(ids), [q, c, e] = pick(QGEN[id])(); return { id, q, c, e }; }, cleDe);
+    corps = `<p class="info">QCM</p><p class="enonce">${serie.ex.q}</p>` +
+      melanger(serie.ex.c.map((_, j) => j)).map(j => bouton(serie.ex.c[j], `choix:${j}`, 'choix')).join('');
+  }
+  afficher(`<p class="info"><span id="temps"></span> · ${serie.justes}/${serie.total} juste(s)</p>${corps}<div id="retour"></div>${bouton('Arrêter', 'fin')}`);
   majTemps();
-  document.getElementById('form').onsubmit = e => { e.preventDefault(); corriger(); };
-  document.getElementById('saisie').focus();
+  if (brute) {
+    document.getElementById('form').onsubmit = e => { e.preventDefault(); corriger(); };
+    document.getElementById('saisie').focus();
+  }
+}
+function choisir(j) {
+  if (serie.repondu) return;
+  if (Date.now() >= serie.fin) return finSerie();
+  serie.repondu = true;
+  serie.total++;
+  if (j === 0) serie.justes++;
+  vue.querySelectorAll('[data-action^="choix:"]').forEach(b => {
+    const k = Number(b.dataset.action.split(':')[1]);
+    b.disabled = true;
+    if (k === 0) b.classList.add('juste');
+    else if (k === j) b.classList.add('faux');
+  });
+  document.getElementById('retour').innerHTML =
+    `<p class="explication">${j === 0 ? 'Juste. ' : 'Faux. '}${serie.ex.e}</p>${bouton('Suivant', 'exercice', 'principal')}`;
 }
 function corriger() {
   if (serie.repondu) return;
@@ -238,7 +280,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-action]');
   if (!b) return;
   const [a, v] = b.dataset.action.split(':');
-  if (a !== 'exercice' && a !== 'fin' && !a.startsWith('ep-')) clearInterval(minuteur);
+  if (a !== 'exercice' && a !== 'fin' && a !== 'choix' && !a.startsWith('ep-')) clearInterval(minuteur);
   if (a === 'onglet') { activer(v); ECRANS[v](); }
   else if (a === 'theme') theme(v);
   else if (a === 'chapitre') chapitre(v);
@@ -250,6 +292,7 @@ document.addEventListener('click', e => {
   else if (a === 'suivant') suivant();
   else if (a === 'serie') { activer('entrainement'); lancerSerie(v); }
   else if (a === 'exercice') exercice();
+  else if (a === 'choix') choisir(Number(v));
   else if (a === 'fin') finSerie();
 });
 function activer(onglet) {
