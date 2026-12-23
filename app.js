@@ -60,11 +60,7 @@ const ECRANS = {
       Object.entries(NOMS_SERIES).map(([id, n]) => bouton(`<b>${n}</b>`, `serie:${id}`, 'simple')).join('') +
       bouton('<b>Mélange</b>', 'serie:tout', 'simple'));
   },
-  annales() {
-    afficher(`<h2>Épreuves</h2><p>Les sujets officiels, les feuilles-réponses et les corrigés sont publiés par l’association AORES.</p>
-      <p><a class="bouton" href="https://www.aores-sci.fr/" target="_blank" rel="noopener">Ouvrir le site de l’AORES (rubrique « Annales »)</a></p>
-      <p>Les épreuves blanches de 1 h 30 seront ajoutées plus tard.</p>`);
-  },
+  annales() { listeEpreuves(); },
   erreurs() {
     const n = dues().length;
     afficher(`<h2>Mes erreurs</h2><p>Questions à revoir aujourd’hui : <b>${n}</b> (sur ${suivies().length} en suivi).</p>` +
@@ -210,7 +206,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-action]');
   if (!b) return;
   const [a, v] = b.dataset.action.split(':');
-  if (a !== 'exercice' && a !== 'fin') clearInterval(minuteur);
+  if (a !== 'exercice' && a !== 'fin' && !a.startsWith('ep-')) clearInterval(minuteur);
   if (a === 'onglet') { activer(v); ECRANS[v](); }
   else if (a === 'theme') theme(v);
   else if (a === 'chapitre') chapitre(v);
